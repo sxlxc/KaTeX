@@ -35,7 +35,7 @@ defineFunction({
         }
         return makeSpan(
             ["mord", "text"].concat(newOptions.sizingClasses(options)),
-            tryCombineChars(body),
+            tryCombineChars(body, newOptions),
             newOptions, newOptions.sizingStyle(options),
         );
     },

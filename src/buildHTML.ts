@@ -91,7 +91,7 @@ export const buildExpression = function(
     }
 
     // Combine consecutive domTree.symbolNodes into a single symbolNode.
-    tryCombineChars(groups);
+    tryCombineChars(groups, options);
 
     // If `expression` is a partial group, let the parent handle spacings
     // to avoid processing groups multiple times.

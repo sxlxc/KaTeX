@@ -23,8 +23,7 @@ export function checkMathFont(font: OpenTypeMathFont): OpenTypeMathFont {
 // Never mutate the cached CM metrics, even for a single expression.
 export function mathMetrics(font: OpenTypeMathFont, tex: FontMetrics): FontMetrics {
     const c = font.constants;
-    return {
-        ...tex,
+    return Object.assign({}, tex, {
         quad: 1,
         cssEmPerMu: 1 / 18,
         xHeight: c.XHeight,
@@ -40,7 +39,7 @@ export function mathMetrics(font: OpenTypeMathFont, tex: FontMetrics): FontMetri
         bigOpSpacing3: c.UpperLimitBaselineRiseMin,
         bigOpSpacing4: c.LowerLimitBaselineDropMin,
         bigOpSpacing5: 0,
-    };
+    });
 }
 
 // The Unicode Mathematical Alphanumeric Symbols block leaves holes for

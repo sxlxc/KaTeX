@@ -11,7 +11,7 @@ try {
     katex = require("./");
 } catch (e) {
     console.error(
-        "KaTeX could not import, likely because build/katex.js is missing.");
+        "KaTeX could not import, likely because dist/katex.js is missing.");
     console.error("Please run 'pnpm install' and 'pnpm build' before running");
     console.error("cli.js from the KaTeX repository.");
     console.error();

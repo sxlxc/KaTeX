@@ -347,7 +347,7 @@ const canCombine = (prev: SymbolNode, next: SymbolNode) => {
  * Combine consecutive domTree.symbolNodes into a single symbolNode.
  * Note: this function mutates the argument.
  */
-export const tryCombineChars = (chars: HtmlDomNode[]): HtmlDomNode[] => {
+export const tryCombineChars = (chars: HtmlDomNode[], options: Options): HtmlDomNode[] => {
     for (let i = 0; i < chars.length - 1; i++) {
         const prev = chars[i];
         const next = chars[i + 1];
@@ -356,7 +356,11 @@ export const tryCombineChars = (chars: HtmlDomNode[]): HtmlDomNode[] => {
             && canCombine(prev, next)) {
 
             prev.text += next.text;
-            prev.width += next.width;
+            // Only the MATH stretch builder measures combined runs, including
+            // runs of fallback glyphs. Keep the original TeX tree unchanged.
+            if (options.mathFont) {
+                prev.width += next.width;
+            }
             prev.height = Math.max(prev.height, next.height);
             prev.depth = Math.max(prev.depth, next.depth);
             // Use the last character's italic correction since we use
