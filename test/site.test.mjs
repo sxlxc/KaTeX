@@ -16,6 +16,7 @@ test("Pages loads selected math profiles and ignores superseded requests", async
     virtualConsole.on("jsdomError", error => errors.push(error.message));
     const requests = [];
     const slow = Promise.withResolvers();
+    const outlines = Promise.withResolvers();
     const {window} = new JSDOM(asset(base + "index.html"), {
         url: base + "#random-cut",
         runScripts: "dangerously",
@@ -25,6 +26,10 @@ test("Pages loads selected math profiles and ignores superseded requests", async
             return new Response(asset(url), {headers: {"Content-Type": type}});
         })]},
         beforeParse(window) {
+            Object.defineProperty(window.document, "fonts", {value: {
+                ready: Promise.resolve(),
+                load: async font => font.includes("Libertinus") ? outlines.promise : [{}],
+            }});
             window.fetch = async path => {
                 const url = new URL(path, window.location).href;
                 requests.push(url.slice(base.length));
@@ -56,6 +61,15 @@ test("Pages loads selected math profiles and ignores superseded requests", async
     await setImmediate();
     assert.match(family(), /Lete Sans Math/);
     assert.deepEqual(requests, ["math/fira.json", "math/lete.json", "math/stix.json"]);
+
+    select("Libertinus Math");
+    await setImmediate();
+    assert.equal(a.getAttribute("aria-busy"), "true");
+    assert.match(family(), /Lete Sans Math/);
+    outlines.resolve([{}]);
+    await setImmediate();
+    assert.equal(a.hasAttribute("aria-busy"), false);
+    assert.match(family(), /Libertinus Math/);
 
     select("Garamond Math");
     await setImmediate();
