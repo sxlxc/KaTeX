@@ -5,6 +5,8 @@
  * `.reset` functions.
  */
 
+import {mathMetrics, type OpenTypeMathFont} from "./mathFont";
+import {makeEm} from "./units";
 import {getGlobalMetrics} from "./fontMetrics";
 import type {StyleInterface} from "./Style";
 import type {Strict} from "./strict";
@@ -37,6 +39,7 @@ const sizeAtStyle = function(size: number, style: StyleInterface): number {
 };
 
 export type OptionsData = {
+    mathFont?: OpenTypeMathFont | undefined;
     style: StyleInterface;
     color?: string | undefined;
     size?: number;
@@ -60,6 +63,7 @@ export type OptionsData = {
  * different properties, call a `.having*` method.
  */
 class Options {
+    mathFont: OpenTypeMathFont | undefined;
     style: StyleInterface;
     color: string | undefined;
     size: number;
@@ -84,6 +88,7 @@ class Options {
     static BASESIZE: number = 6;
 
     constructor(data: OptionsData) {
+        this.mathFont = data.mathFont;
         this.style = data.style;
         this.color = data.color;
         this.size = data.size || Options.BASESIZE;
@@ -94,6 +99,12 @@ class Options {
         this.fontWeight = data.fontWeight || "";
         this.fontShape = data.fontShape || "";
         this.sizeMultiplier = sizeMultipliers[this.size - 1];
+        if (this.mathFont && this.style.isTight()) {
+            const c = this.mathFont.constants;
+            this.sizeMultiplier = sizeMultipliers[this.textSize - 1] *
+                (this.style.size === 2 ? c.ScriptPercentScaleDown
+                    : c.ScriptScriptPercentScaleDown);
+        }
         this.maxSize = data.maxSize;
         this.minRuleThickness = data.minRuleThickness;
         this.strict = data.strict;
@@ -106,6 +117,7 @@ class Options {
      */
     extend(extension: Partial<OptionsData>): Options {
         const data: OptionsData = {
+            mathFont: this.mathFont,
             style: this.style,
             size: this.size,
             textSize: this.textSize,
@@ -182,6 +194,7 @@ class Options {
             return this.extend({
                 style: style,
                 size: wantSize,
+                textSize: this.mathFont ? Options.BASESIZE : this.textSize,
             });
         }
     }
@@ -263,10 +276,13 @@ class Options {
         });
     }
 
-    /**
-     * Return the CSS sizing classes required to switch from enclosing options
-     * `oldOptions` to `this`. Returns an array of classes.
-     */
+    // Inline em ratios override KaTeX's discrete CSS sizes for MATH fonts.
+    sizingStyle(oldOptions: Options) {
+        if (this.mathFont && oldOptions.sizeMultiplier !== this.sizeMultiplier) {
+            return {fontSize: makeEm(this.sizeMultiplier / oldOptions.sizeMultiplier)};
+        }
+    }
+
     sizingClasses(oldOptions: Options): Array<string> {
         if (oldOptions.size !== this.size) {
             return [
@@ -300,7 +316,8 @@ class Options {
      */
     fontMetrics(): FontMetrics {
         if (!this._fontMetrics) {
-            this._fontMetrics = getGlobalMetrics(this.size);
+            const tex = getGlobalMetrics(this.size);
+            this._fontMetrics = this.mathFont ? mathMetrics(this.mathFont, tex) : tex;
         }
         return this._fontMetrics;
     }

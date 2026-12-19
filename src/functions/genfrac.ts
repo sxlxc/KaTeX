@@ -14,6 +14,7 @@ import type {HtmlBuilder, MathMLBuilder} from "../defineFunction";
 const htmlBuilder: HtmlBuilder<"genfrac"> = (group, options) => {
     // Fractions are handled in the TeXbook on pages 444-445, rules 15(a-e).
     const style = options.style;
+    const math = options.mathFont?.constants;
 
     const nstyle = style.fracNum();
     const dstyle = style.fracDen();
@@ -42,7 +43,7 @@ const htmlBuilder: HtmlBuilder<"genfrac"> = (group, options) => {
             ruleWidth = calculateSize(group.barSize, options);
             rule = makeLineSpan("frac-line", options, ruleWidth);
         } else {
-            rule = makeLineSpan("frac-line", options);
+            rule = makeLineSpan("frac-line", options, math?.FractionRuleThickness);
         }
         ruleWidth = rule.height;
         ruleSpacing = rule.height;
@@ -56,7 +57,22 @@ const htmlBuilder: HtmlBuilder<"genfrac"> = (group, options) => {
     let numShift;
     let clearance;
     let denomShift;
-    if (style.size === Style.DISPLAY.size) {
+    const display = style.size === Style.DISPLAY.size;
+    if (math && rule) {
+        numShift = display ? math.FractionNumeratorDisplayStyleShiftUp
+            : math.FractionNumeratorShiftUp;
+        denomShift = display ? math.FractionDenominatorDisplayStyleShiftDown
+            : math.FractionDenominatorShiftDown;
+        clearance = display ? math.FractionNumDisplayStyleGapMin
+            : math.FractionNumeratorGapMin;
+    } else if (math) {
+        // A barless fraction (e.g. a binomial) is a stack. Its clearance
+        // applies between the two boxes instead of on each side of a rule.
+        numShift = display ? math.StackTopDisplayStyleShiftUp : math.StackTopShiftUp;
+        denomShift = display ? math.StackBottomDisplayStyleShiftDown
+            : math.StackBottomShiftDown;
+        clearance = display ? math.StackDisplayStyleGapMin : math.StackGapMin;
+    } else if (display) {
         numShift = options.fontMetrics().num1;
         if (ruleWidth > 0) {
             clearance = 3 * ruleSpacing;
@@ -103,10 +119,14 @@ const htmlBuilder: HtmlBuilder<"genfrac"> = (group, options) => {
                             (axisHeight + 0.5 * ruleWidth));
         }
 
+        const denomClearance = math
+            ? (display ? math.FractionDenomDisplayStyleGapMin
+                : math.FractionDenominatorGapMin)
+            : clearance;
         if ((axisHeight - 0.5 * ruleWidth) - (denomm.height - denomShift) <
-                clearance) {
+                denomClearance) {
             denomShift +=
-                clearance - ((axisHeight - 0.5 * ruleWidth) -
+                denomClearance - ((axisHeight - 0.5 * ruleWidth) -
                             (denomm.height - denomShift));
         }
 
@@ -130,7 +150,14 @@ const htmlBuilder: HtmlBuilder<"genfrac"> = (group, options) => {
 
     // Rule 15e
     let delimSize;
-    if (style.size === Style.DISPLAY.size) {
+    if (math) {
+        // The delimiters are centered on the math axis and the delimiter
+        // builder takes its target height in absolute (base size) em.
+        delimSize = newOptions.sizeMultiplier * Math.max(
+            math.DelimitedSubFormulaMinHeight,
+            2 * (frac.height - math.AxisHeight),
+            2 * (frac.depth + math.AxisHeight));
+    } else if (display) {
         delimSize = options.fontMetrics().delim1;
     } else if (style.size === Style.SCRIPTSCRIPT.size) {
         delimSize = options.havingStyle(Style.SCRIPT).fontMetrics().delim2;
@@ -161,7 +188,7 @@ const htmlBuilder: HtmlBuilder<"genfrac"> = (group, options) => {
     return makeSpan(
         ["mord"].concat(newOptions.sizingClasses(options)),
         [leftDelim, makeSpan(["mfrac"], [frac]), rightDelim],
-        options);
+        options, newOptions.sizingStyle(options));
 };
 
 const mathmlBuilder: MathMLBuilder<"genfrac"> = (group, options) => {

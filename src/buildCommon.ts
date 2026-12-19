@@ -4,6 +4,7 @@
  */
 
 import {SymbolNode, Anchor, Span, PathNode, SvgNode, createClass} from "./domTree";
+import {mathCharacter, isMathLetter} from "./mathFont";
 import {getCharacterMetrics} from "./fontMetrics";
 import symbols, {ligatures} from "./symbols";
 import {wideCharacterFont} from "./wide-character";
@@ -33,15 +34,43 @@ const lookupSymbol = function(
     value: string,
     fontName: FontName,
     mode: Mode,
+    options?: Options,
+    literal = false,
 ): {
+    openType?: boolean;
+    systemMath?: boolean;
     value: string;
     metrics: CharacterMetrics | null | undefined;
 } {
+    const source = value;
     // Replace the value with its replaced value from symbol.js
     if (symbols[mode][value]) {
         const replacement = symbols[mode][value].replace;
         if (replacement) {
             value = replacement;
+        }
+    }
+
+    if (options?.mathFont) {
+        const font = options.mathFont;
+        const ch = mathCharacter(font, options, fontName, source, value, literal);
+        if (ch && font.glyphs[ch]) {
+            const [depth, height, italic, skew, width] = font.glyphs[ch];
+            return {value: ch, metrics: {depth, height, italic, skew, width},
+                openType: true};
+        }
+        if (ch && isMathLetter(ch) && !getCharacterMetrics(value, fontName, mode)) {
+            // Neither face can render this alphabet. Preserve the requested
+            // character for system math fallback. Approximate its dimensions
+            // with the unstyled letter rather than giving it a zero-size box.
+            const plain = ch.normalize("NFKD");
+            const tuple = font.glyphs[plain];
+            const metrics = tuple
+                ? {height: tuple[1], depth: tuple[0], width: tuple[4], italic: 0, skew: 0}
+                : getCharacterMetrics(plain, "Main-Regular", "math") ||
+                    getCharacterMetrics(plain, "Math-Italic", "math") ||
+                    getCharacterMetrics("M", "Main-Regular", "math");
+            return {value: ch, metrics, systemMath: true};
         }
     }
 
@@ -66,15 +95,16 @@ export const makeSymbol = function(
     mode: Mode,
     options: Options,
     classes?: string[],
+    literal = false,
 ): SymbolNode {
-    const lookup = lookupSymbol(value, fontName, mode);
+    const lookup = lookupSymbol(value, fontName, mode, options, literal);
     const metrics = lookup.metrics;
     value = lookup.value;
 
     let symbolNode;
     if (metrics) {
         let italic = metrics.italic;
-        if (mode === "text" || (options && options.font === "mathit")) {
+        if (mode === "text" || (!lookup.openType && options.font === "mathit")) {
             italic = 0;
         }
         symbolNode = new SymbolNode(
@@ -90,6 +120,21 @@ export const makeSymbol = function(
         symbolNode = new SymbolNode(value, 0, 0, 0, 0, 0, classes);
     }
 
+    if (lookup.openType && options.mathFont) {
+        symbolNode.classes.push("katex-ot");
+        symbolNode.style.fontFamily = "'" + options.mathFont.family + "'";
+        if (symbolNode.width === 0 && symbolNode.height + symbolNode.depth > 0) {
+            // WebKit can skip painting a standalone, zero-advance glyph.
+            // Give its inline box width without moving the ink or changing
+            // the advance, including for parts with a right-hand overlap.
+            symbolNode.style.paddingLeft = "1px";
+            symbolNode.style.marginLeft = "-1px";
+        }
+    }
+    if (lookup.systemMath) {
+        symbolNode.classes.push("katex-math-fallback");
+        symbolNode.style.fontFamily = "math, serif";
+    }
     symbolNode.maxFontSize = options.sizeMultiplier;
     if (options.style.isTight()) {
         symbolNode.classes.push("mtight");
@@ -120,7 +165,7 @@ export const mathsym = function(
     // table for text, as well as a special case for boldsymbol because it
     // can be used for bold + and -
     if (options.font === "boldsymbol" &&
-        lookupSymbol(value, "Main-Bold", mode).metrics) {
+        lookupSymbol(value, "Main-Bold", mode, options).metrics) {
         return makeSymbol(value, "Main-Bold", mode, options,
             classes.concat(["mathbf"]));
     } else if (value === "\\" || symbols[mode][value].font === "main") {
@@ -182,6 +227,11 @@ export const makeOrd = function(
     const fontOrFamily = useFont ? font : fontFamily;
     let wideFontName: FontName | "" = "";
     let wideFontClass = "";
+    if (options.mathFont && text.charCodeAt(0) === 0xD835 &&
+        (options.mathFont.glyphs[text] || (!symbols[mode][text] && isMathLetter(text)))) {
+        // Preserve direct input, including alphabets unknown to KaTeX.
+        return makeSymbol(text, "Main-Regular", mode, options, classes);
+    }
     if (text.charCodeAt(0) === 0xD835) {
         const wideCharData = wideCharacterFont(text);
         wideFontName = wideCharData.font;
@@ -194,7 +244,9 @@ export const makeOrd = function(
         let fontName;
         let fontClasses;
         if (fontOrFamily === "boldsymbol") {
-            const fontData = boldSymbol(text, mode, type);
+            const fontData = options.mathFont && type === "mathord"
+                ? {fontName: "Math-BoldItalic" as const, fontClass: "boldsymbol"}
+                : boldSymbol(text, mode, type);
             fontName = fontData.fontName;
             fontClasses = [fontData.fontClass];
         } else if (useFont) {
@@ -209,7 +261,7 @@ export const makeOrd = function(
             fontClasses = [fontFamily, fontWeight, fontShape];
         }
 
-        if (lookupSymbol(text, fontName, mode).metrics) {
+        if (lookupSymbol(text, fontName, mode, options).metrics) {
             return makeSymbol(text, fontName, mode, options,
                 classes.concat(fontClasses));
         } else if (Object.prototype.hasOwnProperty.call(ligatures, text) &&
@@ -261,7 +313,9 @@ const canCombine = (prev: SymbolNode, next: SymbolNode) => {
     if (createClass(prev.classes) !== createClass(next.classes)
         || prev.skew !== next.skew
         || prev.maxFontSize !== next.maxFontSize
-        || (prev.italic !== 0 && prev.hasClass("mathnormal"))) {
+        || (prev.italic !== 0 && (prev.hasClass("mathnormal") || prev.hasClass("katex-ot")))
+        // Keep separate atoms for TeX glue and single-operator script placement.
+        || (prev.hasClass("katex-ot") && !prev.hasClass("mord"))) {
         return false;
     }
 
@@ -302,6 +356,7 @@ export const tryCombineChars = (chars: HtmlDomNode[]): HtmlDomNode[] => {
             && canCombine(prev, next)) {
 
             prev.text += next.text;
+            prev.width += next.width;
             prev.height = Math.max(prev.height, next.height);
             prev.depth = Math.max(prev.depth, next.depth);
             // Use the last character's italic correction since we use

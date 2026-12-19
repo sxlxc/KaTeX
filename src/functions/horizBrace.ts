@@ -36,7 +36,10 @@ export const htmlBuilder: HtmlBuilderSupSub<"horizBrace"> = (grp, options) => {
         group.base, options.havingBaseStyle(Style.DISPLAY));
 
     // Create the stretchy element
-    const braceBody = stretchySvg(group, options);
+    const braceBody = stretchySvg(group, options, body);
+    const math = options.mathFont?.constants;
+    const above = math?.StretchStackGapAboveMin ?? 0.1;
+    const below = math?.StretchStackGapBelowMin ?? 0.1;
 
     // Generate the vlist, with the appropriate kerns        ┏━━━━━━━━┓
     // This first vlist contains the content and the brace:   equation
@@ -46,7 +49,7 @@ export const htmlBuilder: HtmlBuilderSupSub<"horizBrace"> = (grp, options) => {
             positionType: "firstBaseline",
             children: [
                 {type: "elem", elem: body},
-                {type: "kern", size: 0.1},
+                {type: "kern", size: above},
                 {type: "elem", elem: braceBody,
                     wrapperClasses: ["svg-align"]},
             ],
@@ -54,11 +57,11 @@ export const htmlBuilder: HtmlBuilderSupSub<"horizBrace"> = (grp, options) => {
     } else {
         vlist = makeVList({
             positionType: "bottom",
-            positionData: body.depth + 0.1 + braceBody.height,
+            positionData: body.depth + below + braceBody.height,
             children: [
                 {type: "elem", elem: braceBody,
                     wrapperClasses: ["svg-align"]},
-                {type: "kern", size: 0.1},
+                {type: "kern", size: below},
                 {type: "elem", elem: body},
             ],
         }, options);
@@ -83,18 +86,19 @@ export const htmlBuilder: HtmlBuilderSupSub<"horizBrace"> = (grp, options) => {
                 positionType: "firstBaseline",
                 children: [
                     {type: "elem", elem: vSpan},
-                    {type: "kern", size: 0.2},
+                    {type: "kern", size: math?.StretchStackGapAboveMin ?? 0.2},
                     {type: "elem", elem: supSubGroup},
                 ],
             }, options);
         } else {
             vlist = makeVList({
                 positionType: "bottom",
-                positionData: vSpan.depth + 0.2 + supSubGroup.height +
+                positionData: vSpan.depth + (math?.StretchStackGapBelowMin ?? 0.2) +
+                    supSubGroup.height +
                     supSubGroup.depth,
                 children: [
                     {type: "elem", elem: supSubGroup},
-                    {type: "kern", size: 0.2},
+                    {type: "kern", size: math?.StretchStackGapBelowMin ?? 0.2},
                     {type: "elem", elem: vSpan},
                 ],
             }, options);

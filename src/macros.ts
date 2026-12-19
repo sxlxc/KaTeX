@@ -288,15 +288,23 @@ defineMacro("\\underbar", "\\underline{\\text{#1}}");
 defineMacro("\\not", "\\html@mathml{\\mathrel{\\mathrlap\\@not}\\nobreak}" +
     "{\\char\"338}");
 
+// Prefer a precomposed relation when the chosen face covers it. Keep
+// the original expansion when the font needs KaTeX's overlay fallback.
+function defineRelation(name: string, char: string, fallback: string) {
+    defineMacro(name, ({settings}) => settings.mathFont &&
+        settings.mathFont.glyphs[char]
+        ? "\\mathrel{\\char`" + char + "}" : fallback);
+}
+
 // Negated symbols from base/fontmath.ltx:
 // \def\neq{\not=} \let\ne=\neq
 // \DeclareRobustCommand
 //   \notin{\mathrel{\m@th\mathpalette\c@ncel\in}}
 // \def\c@ncel#1#2{\m@th\ooalign{$\hfil#1\mkern1mu/\hfil$\crcr$#1#2$}}
-defineMacro("\\neq", "\\html@mathml{\\mathrel{\\not=}}{\\mathrel{\\char`≠}}");
+defineRelation("\\neq", "≠", "\\html@mathml{\\mathrel{\\not=}}{\\mathrel{\\char`≠}}");
 defineMacro("\\ne", "\\neq");
 defineMacro("\u2260", "\\neq");
-defineMacro("\\notin", "\\html@mathml{\\mathrel{{\\in}\\mathllap{/\\mskip1mu}}}"
+defineRelation("\\notin", "∉", "\\html@mathml{\\mathrel{{\\in}\\mathllap{/\\mskip1mu}}}"
                        + "{\\mathrel{\\char`∉}}");
 defineMacro("\u2209", "\\notin");
 
@@ -667,15 +675,15 @@ defineMacro("\\ordinarycolon", ":");
 //TODO(edemaine): Not yet centered. Fix via \raisebox or #726
 defineMacro("\\vcentcolon", "\\mathrel{\\mathop\\ordinarycolon}");
 // \providecommand*\dblcolon{\vcentcolon\mathrel{\mkern-.9mu}\vcentcolon}
-defineMacro("\\dblcolon", "\\html@mathml{" +
+defineRelation("\\dblcolon", "∷", "\\html@mathml{" +
     "\\mathrel{\\vcentcolon\\mathrel{\\mkern-.9mu}\\vcentcolon}}" +
     "{\\mathop{\\char\"2237}}");
 // \providecommand*\coloneqq{\vcentcolon\mathrel{\mkern-1.2mu}=}
-defineMacro("\\coloneqq", "\\html@mathml{" +
+defineRelation("\\coloneqq", "≔", "\\html@mathml{" +
     "\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}=}}" +
     "{\\mathop{\\char\"2254}}"); // ≔
 // \providecommand*\Coloneqq{\dblcolon\mathrel{\mkern-1.2mu}=}
-defineMacro("\\Coloneqq", "\\html@mathml{" +
+defineRelation("\\Coloneqq", "⩴", "\\html@mathml{" +
     "\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}=}}" +
     "{\\mathop{\\char\"2237\\char\"3d}}");
 // \providecommand*\coloneq{\vcentcolon\mathrel{\mkern-1.2mu}\mathrel{-}}
@@ -687,7 +695,7 @@ defineMacro("\\Coloneq", "\\html@mathml{" +
     "\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}}" +
     "{\\mathop{\\char\"2237\\char\"2212}}");
 // \providecommand*\eqqcolon{=\mathrel{\mkern-1.2mu}\vcentcolon}
-defineMacro("\\eqqcolon", "\\html@mathml{" +
+defineRelation("\\eqqcolon", "≕", "\\html@mathml{" +
     "\\mathrel{=\\mathrel{\\mkern-1.2mu}\\vcentcolon}}" +
     "{\\mathop{\\char\"2255}}"); // ≕
 // \providecommand*\Eqqcolon{=\mathrel{\mkern-1.2mu}\dblcolon}
@@ -695,7 +703,7 @@ defineMacro("\\Eqqcolon", "\\html@mathml{" +
     "\\mathrel{=\\mathrel{\\mkern-1.2mu}\\dblcolon}}" +
     "{\\mathop{\\char\"3d\\char\"2237}}");
 // \providecommand*\eqcolon{\mathrel{-}\mathrel{\mkern-1.2mu}\vcentcolon}
-defineMacro("\\eqcolon", "\\html@mathml{" +
+defineRelation("\\eqcolon", "∹", "\\html@mathml{" +
     "\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\vcentcolon}}" +
     "{\\mathop{\\char\"2239}}");
 // \providecommand*\Eqcolon{\mathrel{-}\mathrel{\mkern-1.2mu}\dblcolon}
@@ -756,7 +764,7 @@ defineMacro("\\approxcoloncolon",
             "\\mathrel{\\approx\\mathrel{\\mkern-1.2mu}\\dblcolon}");
 
 // Present in newtxmath, pxfonts and txfonts
-defineMacro("\\notni", "\\html@mathml{\\not\\ni}{\\mathrel{\\char`\u220C}}");
+defineRelation("\\notni", "∌", "\\html@mathml{\\not\\ni}{\\mathrel{\\char`\u220C}}");
 defineMacro("\\limsup", "\\DOTSB\\operatorname*{lim\\,sup}");
 defineMacro("\\liminf", "\\DOTSB\\operatorname*{lim\\,inf}");
 

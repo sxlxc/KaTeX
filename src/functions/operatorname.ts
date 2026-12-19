@@ -38,6 +38,14 @@ export const htmlBuilder: HtmlBuilderSupSub<"operatorname"> = (grp, options) => 
         const body = group.body.map((child): AnyParseNode => {
             const childText = "text" in child ? child.text : undefined;
             if (typeof childText === "string") {
+                // Resolve punctuation before measuring or applying ssty.
+                // Substituting after layout would keep the minus advance
+                // and can leave a private-use script variant in the name.
+                if (options.mathFont &&
+                    ["-", "−", "*", "∗", "\\ast"].includes(childText)) {
+                    return {type: "textord", mode: "text",
+                        text: childText === "-" || childText === "−" ? "-" : "*"};
+                }
                 return {
                     type: "textord",
                     mode: child.mode,

@@ -11,7 +11,7 @@ try {
     katex = require("./");
 } catch (e) {
     console.error(
-        "KaTeX could not import, likely because dist/katex.js is missing.");
+        "KaTeX could not import, likely because build/katex.js is missing.");
     console.error("Please run 'pnpm install' and 'pnpm build' before running");
     console.error("cli.js from the KaTeX repository.");
     console.error();
@@ -31,6 +31,8 @@ for (const [prop, opt] of Object.entries(katex.SETTINGS_SCHEMA)) {
 }
 program.option("-f, --macro-file <path>",
         "Read macro definitions, one per line, from the given file.")
+    .option("--math-font <path>", "OpenType MATH profile from tools/mathfont.py",
+        path => JSON.parse(fs.readFileSync(path, "utf8")))
     .option("-i, --input <path>", "Read LaTeX input from the given file.")
     .option("-o, --output <path>", "Write html output to the given file.");
 

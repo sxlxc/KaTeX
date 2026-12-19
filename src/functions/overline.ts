@@ -27,7 +27,8 @@ defineFunction({
             options.havingCrampedStyle());
 
         // Create the line above the body
-        const line = makeLineSpan("overline-line", options);
+        const math = options.mathFont?.constants;
+        const line = makeLineSpan("overline-line", options, math?.OverbarRuleThickness);
 
         // Generate the vlist, with the appropriate kerns
         const defaultRuleThickness = options.fontMetrics().defaultRuleThickness;
@@ -35,9 +36,9 @@ defineFunction({
             positionType: "firstBaseline",
             children: [
                 {type: "elem", elem: innerGroup},
-                {type: "kern", size: 3 * defaultRuleThickness},
+                {type: "kern", size: math?.OverbarVerticalGap ?? 3 * defaultRuleThickness},
                 {type: "elem", elem: line},
-                {type: "kern", size: defaultRuleThickness},
+                {type: "kern", size: math?.OverbarExtraAscender ?? defaultRuleThickness},
             ],
         }, options);
 

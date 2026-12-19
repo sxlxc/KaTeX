@@ -7,6 +7,8 @@ import Style from "../Style";
 import {assembleSupSub} from "./utils/assembleSupSub";
 import {assertNodeType} from "../parseNode";
 import {makeEm} from "../units";
+import {stretchGlyph} from "../mathStretch";
+import symbols from "../symbols";
 
 import * as html from "../buildHTML";
 import * as mml from "../buildMathML";
@@ -54,7 +56,14 @@ export const htmlBuilder: HtmlBuilderSupSub<"op"> = (grp, options) => {
     // Italic correction from the symbol glyph, captured before the symbol
     // may be wrapped in a vlist (for \oiint/\oiiint).  Stays 0 for non-symbol ops.
     let symbolItalic;
-    if (group.symbol) {
+    const mathOp = group.symbol && options.mathFont && stretchGlyph(
+        symbols.math[group.name]?.replace || group.name,
+        large ? options.mathFont.constants.DisplayOperatorMinHeight : 0,
+        "vertical", options);
+    if (mathOp) {
+        base = mathOp;
+        base.classes.unshift("mop", "op-symbol");
+    } else if (group.symbol) {
         // If this is a symbol, create the symbol.
         const fontName = large ? "Size2-Regular" : "Size1-Regular";
 
@@ -111,7 +120,7 @@ export const htmlBuilder: HtmlBuilderSupSub<"op"> = (grp, options) => {
     // If content of op is a single symbol, shift it vertically.
     let baseShift = 0;
     let slant = 0;
-    if ((base instanceof SymbolNode
+    if ((mathOp || base instanceof SymbolNode
         || group.name === "\\oiint" || group.name === "\\oiiint")
         && !group.suppressBaseShift) {
         // We suppress the shift of the base of \overset and \underset. Otherwise,
@@ -129,6 +138,13 @@ export const htmlBuilder: HtmlBuilderSupSub<"op"> = (grp, options) => {
         slant = base.italic ?? 0;
     }
 
+    if (mathOp instanceof SymbolNode) {
+        // The advance of an OpenType large operator includes its slant.
+        // Use the correction to offset limits or pull back a subscript,
+        // without also adding it as a trailing margin on the operator.
+        mathOp.italic = 0;
+    }
+
     if (hasLimits) {
         return assembleSupSub(base, supGroup, subGroup, options,
             style, slant, baseShift);
@@ -137,6 +153,10 @@ export const htmlBuilder: HtmlBuilderSupSub<"op"> = (grp, options) => {
         if (baseShift) {
             base.style.position = "relative";
             base.style.top = makeEm(baseShift);
+            if (mathOp) {
+                base.height -= baseShift;
+                base.depth += baseShift;
+            }
         }
 
         return base;

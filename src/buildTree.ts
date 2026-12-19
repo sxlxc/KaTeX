@@ -11,6 +11,7 @@ import type {DomSpan} from "./domTree";
 const optionsFromSettings = (settings: Settings) =>
     new Options({
         style: (settings.displayMode ? Style.DISPLAY : Style.TEXT),
+        mathFont: settings.mathFont || undefined,
         maxSize: settings.maxSize,
         minRuleThickness: settings.minRuleThickness,
         strict: settings.strict,

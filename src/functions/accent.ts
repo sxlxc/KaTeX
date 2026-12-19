@@ -1,10 +1,11 @@
 import defineFunction, {normalizeArgument} from "../defineFunction";
-import {makeOrd, makeSpan, makeVList, staticSvg, svgData} from "../buildCommon";
+import {makeOrd, makeSpan, makeSymbol, makeVList, staticSvg, svgData} from "../buildCommon";
 import {isCharacterBox} from "../utils";
 import {MathNode} from "../mathMLTree";
 import {stretchyMathML, stretchySvg} from "../stretchy";
 import {assertNodeType} from "../parseNode";
-import {assertSpan, assertSymbolDomNode, hasHtmlDomChildren, SymbolNode} from "../domTree";
+import {assertSpan, assertSymbolDomNode} from "../domTree";
+import {getBaseSymbol} from "./utils/mathKern";
 import {makeEm} from "../units";
 import {handleStrict} from "../strict";
 
@@ -12,16 +13,15 @@ import * as html from "../buildHTML";
 import * as mml from "../buildMathML";
 
 import type {HtmlBuilderSupSub, MathMLBuilder} from "../defineFunction";
-import type {HtmlDomNode} from "../domTree";
 import type {AnyParseNode, ParseNode} from "../types/nodes";
 
-const getBaseSymbol = (group: HtmlDomNode): SymbolNode | undefined => {
-    if (group instanceof SymbolNode) {
-        return group;
-    }
-    if (hasHtmlDomChildren(group) && group.children.length === 1) {
-        return getBaseSymbol(group.children[0]);
-    }
+// Combining marks are encoded separately by the compiler so they can be
+// positioned using MATH anchors without triggering browser mark shaping.
+const combiningMarks: Record<string, string> = {
+    "\\acute": "\u0301", "\\grave": "\u0300", "\\ddot": "\u0308",
+    "\\tilde": "\u0303", "\\bar": "\u0304", "\\breve": "\u0306",
+    "\\check": "\u030c", "\\hat": "\u0302", "\\vec": "\u20d7",
+    "\\dot": "\u0307", "\\mathring": "\u030a",
 };
 
 // NOTE: Unlike most `htmlBuilder`s, this one handles not only "accent", but
@@ -63,7 +63,7 @@ export const htmlBuilder: HtmlBuilderSupSub<"accent"> = (grp, options) => {
     const body = html.buildGroup(base, options.havingCrampedStyle());
 
     // Does the accent need to shift for the skew of a character?
-    const mustShift = group.isShifty && isCharacterBox(base);
+    const glyph = group.isShifty ? getBaseSymbol(body) : undefined;
 
     // Calculate the skew of the accent. This is based on the line "If the
     // nucleus is not a single character, let s = 0; otherwise set s to the
@@ -71,10 +71,14 @@ export const htmlBuilder: HtmlBuilderSupSub<"accent"> = (grp, options) => {
     // Note that our skew metrics are just the kern between each character
     // and the skewchar.
     let skew = 0;
-    if (mustShift) {
-        // Read the skew from the rendered base symbol.
-        // This preserves font metrics from font wrappers like \mathbb.
-        skew = getBaseSymbol(body)?.skew ?? 0;
+    if (glyph?.hasClass("katex-ot") && options.mathFont?.glyphs[glyph.text]) {
+        // The browser centers on the full width including any trailing
+        // italic correction. A wrapped single glyph (e.g. \imath) still
+        // has its own attachment point, in the glyph's local em.
+        skew = (glyph.skew - glyph.italic / 2) *
+            glyph.maxFontSize / options.sizeMultiplier;
+    } else if (glyph && isCharacterBox(base)) {
+        skew = glyph.skew;
     }
 
     const accentBelow = group.label === "\\c";
@@ -84,14 +88,21 @@ export const htmlBuilder: HtmlBuilderSupSub<"accent"> = (grp, options) => {
         ? body.height + body.depth
         : Math.min(
             body.height,
-            options.fontMetrics().xHeight);
+            options.mathFont?.constants.AccentBaseHeight ?? options.fontMetrics().xHeight);
 
     // Build the accent
     let accentBody;
     if (!group.isStretchy) {
         let accent;
         let width: number;
-        if (group.label === "\\vec") {
+        const mark = options.mathFont?.marks?.[combiningMarks[group.label]];
+        if (mark) {
+            accent = makeSymbol(mark, "Main-Regular", "math", options, [], true);
+            accent.italic = 0;
+            width = accent.width;
+            // Align the accent's top attachment point with the base's.
+            skew -= accent.skew;
+        } else if (group.label === "\\vec") {
             // Before version 0.9, \vec used the combining font glyph U+20D7.
             // But browsers, especially Safari, are not consistent in how they
             // render combining characters when not preceded by a character.
@@ -152,8 +163,9 @@ export const htmlBuilder: HtmlBuilderSupSub<"accent"> = (grp, options) => {
         }, options);
 
     } else {
-        accentBody = stretchySvg(group, options);
+        accentBody = stretchySvg(group, options, body);
 
+        const positioned = accentBody.hasClass("math-stretch");
         accentBody = makeVList({
             positionType: "firstBaseline",
             children: [
@@ -162,7 +174,7 @@ export const htmlBuilder: HtmlBuilderSupSub<"accent"> = (grp, options) => {
                     type: "elem",
                     elem: accentBody,
                     wrapperClasses: ["svg-align"],
-                    wrapperStyle: skew > 0
+                    wrapperStyle: positioned ? {left: makeEm(skew)} : skew > 0
                         ? {
                             width: `calc(100% - ${makeEm(2 * skew)})`,
                             marginLeft: makeEm(2 * skew),

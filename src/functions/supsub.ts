@@ -1,6 +1,7 @@
 import {defineFunctionBuilders} from "../defineFunction";
 import {makeSpan, makeVList} from "../buildCommon";
 import {Span, SymbolNode, type HtmlDomNode} from "../domTree";
+import {getBaseSymbol, scriptKern} from "./utils/mathKern";
 import {isCharacterBox} from "../utils";
 import {MathNode} from "../mathMLTree";
 import {makeEm} from "../units";
@@ -75,18 +76,24 @@ defineFunctionBuilders({
         let subm;
 
         const metrics = options.fontMetrics();
+        const font = options.mathFont;
+        const math = font?.constants;
+        const glyph = font && getBaseSymbol(base);
 
-        // Rule 18a
+        // Rule 18a. Extended shapes use the ink edge like a box. OpenType
+        // specifies both baseline drops in the em of the base, while TeX
+        // takes them from the smaller script font.
+        const isCharBox = valueBase && isCharacterBox(valueBase) &&
+            !(glyph && font?.extended?.[glyph.text]);
         let supShift = 0;
         let subShift = 0;
-
-        const isCharBox = valueBase && isCharacterBox(valueBase);
         if (valueSup) {
             const newOptions = options.havingStyle(options.style.sup());
             supm = html.buildGroup(valueSup, newOptions, options);
             if (!isCharBox) {
-                supShift = base.height - newOptions.fontMetrics().supDrop
-                    * newOptions.sizeMultiplier / options.sizeMultiplier;
+                supShift = base.height - (math?.SuperscriptBaselineDropMax ??
+                    newOptions.fontMetrics().supDrop *
+                    newOptions.sizeMultiplier / options.sizeMultiplier);
             }
         }
 
@@ -94,98 +101,95 @@ defineFunctionBuilders({
             const newOptions = options.havingStyle(options.style.sub());
             subm = html.buildGroup(valueSub, newOptions, options);
             if (!isCharBox) {
-                subShift = base.depth + newOptions.fontMetrics().subDrop
-                    * newOptions.sizeMultiplier / options.sizeMultiplier;
+                subShift = base.depth + (math?.SubscriptBaselineDropMin ??
+                    newOptions.fontMetrics().subDrop *
+                    newOptions.sizeMultiplier / options.sizeMultiplier);
             }
         }
 
-        // Rule 18c
-        let minSupShift;
-        if (options.style === Style.DISPLAY) {
-            minSupShift = metrics.sup1;
-        } else if (options.style.cramped) {
-            minSupShift = metrics.sup3;
-        } else {
-            minSupShift = metrics.sup2;
-        }
-
-        // scriptspace is a font-size-independent size, so scale it
-        // appropriately for use as the marginRight.
-        const multiplier = options.sizeMultiplier;
-        const marginRight = makeEm((0.5 / metrics.ptPerEm) / multiplier);
-
-        let marginLeft = null;
-        if (subm) {
-            // Subscripts shouldn't be shifted by the base's italic correction.
-            // Account for that by shifting the subscript back the appropriate
-            // amount. Note we only do this when the base is a single symbol.
-            const isOiint =
-                group.base && group.base.type === "op" && group.base.name &&
-                (group.base.name === "\\oiint" || group.base.name === "\\oiiint");
-            if (base instanceof SymbolNode || isOiint) {
-                // SymbolNode has .italic natively; for \oiint/\oiiint the
-                // op builder stores .italic on the wrapping Span.
-                marginLeft = makeEm(
-                    -((base as SymbolNode | Span<HtmlDomNode>).italic ?? 0));
-            }
-        }
-
-        let supsub;
-        if (supm && subm) {
-            supShift = Math.max(
-                supShift, minSupShift, supm.depth + 0.25 * metrics.xHeight);
-            subShift = Math.max(subShift, metrics.sub2);
-
-            const ruleWidth = metrics.defaultRuleThickness;
-
-            // Rule 18e
-            const maxWidth = 4 * ruleWidth;
-            if ((supShift - supm.depth) - (subm.height - subShift) < maxWidth) {
-                subShift = maxWidth - (supShift - supm.depth) + subm.height;
-                const psi = 0.8 * metrics.xHeight - (supShift - supm.depth);
-                if (psi > 0) {
-                    supShift += psi;
-                    subShift -= psi;
-                }
-            }
-
-            const vlistElem = [
-                {type: "elem" as const, elem: subm, shift: subShift, marginRight,
-                    marginLeft},
-                {type: "elem" as const, elem: supm, shift: -supShift, marginRight},
-            ];
-
-            supsub = makeVList({
-                positionType: "individualShift",
-                children: vlistElem,
-            }, options);
-        } else if (subm) {
-            // Rule 18b
-            subShift = Math.max(
-                subShift, metrics.sub1,
-                subm.height - 0.8 * metrics.xHeight);
-
-            const vlistElem =
-                [{type: "elem" as const, elem: subm, marginLeft, marginRight}];
-
-            supsub = makeVList({
-                positionType: "shift",
-                positionData: subShift,
-                children: vlistElem,
-            }, options);
-        } else if (supm) {
+        if (supm) {
             // Rule 18c, d
-            supShift = Math.max(supShift, minSupShift,
-                supm.depth + 0.25 * metrics.xHeight);
+            const minShift = math
+                ? (options.style.cramped ? math.SuperscriptShiftUpCramped
+                    : math.SuperscriptShiftUp)
+                : (options.style === Style.DISPLAY ? metrics.sup1
+                    : options.style.cramped ? metrics.sup3 : metrics.sup2);
+            supShift = Math.max(supShift, minShift,
+                supm.depth + (math?.SuperscriptBottomMin ?? 0.25 * metrics.xHeight));
+        }
 
-            supsub = makeVList({
-                positionType: "shift",
-                positionData: -supShift,
-                children: [{type: "elem" as const, elem: supm, marginRight}],
-            }, options);
-        } else {
+        if (subm) {
+            // Rule 18b
+            if (math || !supm) {
+                subShift = Math.max(subShift, math?.SubscriptShiftDown ?? metrics.sub1,
+                    subm.height - (math?.SubscriptTopMax ?? 0.8 * metrics.xHeight));
+            } else {
+                subShift = Math.max(subShift, metrics.sub2);
+            }
+        }
+
+        if (supm && subm) {
+            // Rule 18e. For MATH, raise the superscript up to the prescribed
+            // maximum, then lower the subscript by any remaining shortfall.
+            const gap = (supShift - supm.depth) - (subm.height - subShift);
+            const minGap = math?.SubSuperscriptGapMin ?? 4 * metrics.defaultRuleThickness;
+            if (gap < minGap) {
+                const bottom = math?.SuperscriptBottomMaxWithSubscript ??
+                    0.8 * metrics.xHeight;
+                let rise = Math.max(0, bottom - (supShift - supm.depth));
+                if (math) {
+                    rise = Math.min(rise, minGap - gap);
+                }
+                subShift = minGap - (supShift - supm.depth) + subm.height - rise;
+                supShift += rise;
+            }
+        }
+
+        const multiplier = options.sizeMultiplier;
+        const marginRight = makeEm(math?.SpaceAfterScript ??
+            (0.5 / metrics.ptPerEm) / multiplier);
+        let subMargin = null;
+        let supMargin = null;
+        if (subm) {
+            // Undo the italic correction for subscripts. An oval integral
+            // carries its italic correction on a wrapper instead of a symbol.
+            const isOiint = valueBase && valueBase.type === "op" &&
+                (valueBase.name === "\\oiint" || valueBase.name === "\\oiiint");
+            if (glyph || base instanceof SymbolNode || isOiint ||
+                (font && base.hasClass("op-symbol"))) {
+                let correction = (base as SymbolNode | Span<HtmlDomNode>).italic ?? 0;
+                if (font && glyph) {
+                    // Large operators keep their correction in the font:
+                    // unlike letters, their advance already includes it.
+                    const italic = glyph.hasClass("op-symbol") && glyph.hasClass("katex-ot")
+                        ? font.glyphs[glyph.text]?.[2] ?? 0 : glyph.italic;
+                    correction = italic * glyph.maxFontSize / multiplier;
+                }
+                const kern = font?.kern && glyph
+                    ? scriptKern(font, glyph, subm, multiplier, -subShift, false) : 0;
+                subMargin = makeEm(kern - correction);
+            }
+        }
+        if (supm && font?.kern && glyph) {
+            const kern = scriptKern(font, glyph, supm, multiplier, supShift, true);
+            if (kern) {
+                supMargin = makeEm(kern);
+            }
+        }
+
+        if (!supm && !subm) {
             throw new Error("supsub must have either sup or sub.");
         }
+        const children = [];
+        if (subm) {
+            children.push({type: "elem" as const, elem: subm, shift: subShift,
+                marginLeft: subMargin, marginRight});
+        }
+        if (supm) {
+            children.push({type: "elem" as const, elem: supm, shift: -supShift,
+                marginLeft: supMargin, marginRight});
+        }
+        const supsub = makeVList({positionType: "individualShift", children}, options);
 
         // Wrap the supsub vlist in a span.msupsub to reset text-align.
         const mclass = html.getTypeOfDomTree(base, "right") || "mord";

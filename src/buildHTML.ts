@@ -9,7 +9,7 @@ import ParseError from "./ParseError";
 import Style from "./Style";
 import {makeGlue, makeSpan, tryCombineChars} from "./buildCommon";
 import type {DomSpan, HtmlDomNode} from "./domTree";
-import {Anchor, Span} from "./domTree";
+import {Anchor, Span, SymbolNode} from "./domTree";
 import {makeEm} from "./units";
 import {spacings, tightSpacings} from "./spacingData";
 import {_htmlGroupBuilders as groupBuilders} from "./defineFunction";
@@ -71,6 +71,22 @@ export const buildExpression = function(
             groups.push(...children);
         } else {
             groups.push(output);
+        }
+    }
+
+    // A MATH italic correction clears the next upright box. Applying it
+    // between two slanted identifiers over-spaces runs like xy and xy^2.
+    if (options.mathFont) {
+        for (let i = 1; i < groups.length; i++) {
+            const prev = groups[i - 1];
+            const next = groups[i];
+            const base = next instanceof Span && next.children[1] instanceof Span &&
+                next.children[1].hasClass("msupsub") ? next.children[0] : next;
+            if (prev instanceof SymbolNode && prev.hasClass("mord") &&
+                prev.hasClass("katex-ot") && base instanceof SymbolNode &&
+                base.hasClass("mord") && base.hasClass("katex-ot") && base.italic) {
+                prev.italic = 0;
+            }
         }
     }
 
@@ -248,7 +264,11 @@ export const makeNullDelimiter = function(
     classes: string[],
 ): DomSpan {
     const moreClasses = ["nulldelimiter"].concat(options.baseSizingClasses());
-    return makeSpan(classes.concat(moreClasses));
+    const span = makeSpan(classes.concat(moreClasses));
+    if (options.mathFont) {
+        span.style.fontSize = makeEm(1 / options.sizeMultiplier);
+    }
+    return span;
 };
 
 /**
@@ -272,9 +292,9 @@ export const buildGroup = function(
 
         // If the size changed between the parent and the current group, account
         // for that size difference.
-        if (baseOptions && options.size !== baseOptions.size) {
+        if (baseOptions && options.sizeMultiplier !== baseOptions.sizeMultiplier) {
             groupNode = makeSpan(options.sizingClasses(baseOptions),
-                [groupNode], options);
+                [groupNode], options, options.sizingStyle(baseOptions));
 
             const multiplier =
                 options.sizeMultiplier / baseOptions.sizeMultiplier;

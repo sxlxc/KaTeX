@@ -8,6 +8,7 @@ import {LineNode, PathNode, SvgNode} from "./domTree";
 import {makeSpan, makeSvgSpan} from "./buildCommon";
 import {MathNode, TextNode} from "./mathMLTree";
 import {makeEm} from "./units";
+import {estimateWidth, stretchGlyph} from "./mathStretch";
 
 import type Options from "./Options";
 import type {ParseNode} from "./types/nodes";
@@ -164,11 +165,70 @@ const katexImagesData: {[key: string]: SvgData} = {
 const wideAccentLabels =
     new Set(["widehat", "widecheck", "widetilde", "utilde"]);
 
+// Many math fonts put the horizontal recipes for accents on the
+// combining character instead of its standalone MathML counterpart.
+const combiningAccent: Record<string, string> = {
+    widehat: "\u0302",
+    widecheck: "\u030c",
+    widetilde: "\u0303",
+    utilde: "\u0330",
+    overleftarrow: "\u20d6",
+    overrightarrow: "\u20d7",
+    overleftrightarrow: "\u20e1",
+    underleftarrow: "\u20ee",
+    underrightarrow: "\u20ef",
+    underleftrightarrow: "\u034d",
+    overleftharpoon: "\u20d0",
+    overrightharpoon: "\u20d1",
+    overlinesegment: "\u0305",
+    underlinesegment: "\u0332",
+};
+
 export const stretchySvg = function(
     group: ParseNode<"accent"> | ParseNode<"accentUnder"> | ParseNode<"xArrow">
          | ParseNode<"horizBrace">,
     options: Options,
+    body?: HtmlDomNode,
+    below?: HtmlDomNode,
 ): DomSpan | SvgSpan {
+    if (options.mathFont && body) {
+        const label = group.label.slice(1);
+        const recipes = options.mathFont.horizontal;
+        const char = recipes[combiningAccent[label]]
+            ? combiningAccent[label] : stretchyCodePoint[label];
+        if (recipes[char]) {
+            const target = Math.max(estimateWidth(body),
+                below ? estimateWidth(below) : 0,
+                group.type === "xArrow" ? katexImagesData[label][1] : 0);
+            const glyph = target > 0 && stretchGlyph(
+                char, target, "horizontal", options, true);
+            if (glyph) {
+                // Like the SVG path, return a depth-zero box. The original
+                // baseline of an accent often lies far outside its ink.
+                const math = options.mathFont.constants;
+                let gapAboveBase = 0;
+                let gapBelowBase = 0;
+                if (group.type === "accent") {
+                    const gap = -glyph.depth - math.AccentBaseHeight;
+                    gapAboveBase = gap > 0 ? gap : math.OverbarVerticalGap;
+                } else if (group.type === "accentUnder") {
+                    gapBelowBase = glyph.height < 0
+                        ? -glyph.height : math.UnderbarVerticalGap;
+                }
+                const span = makeSpan(["math-stretch"], [glyph], options, {
+                    position: "relative",
+                    top: makeEm(-glyph.depth - gapAboveBase),
+                    width: "100%",
+                    textAlign: "center",
+                });
+                span.height = glyph.height + glyph.depth + gapAboveBase + gapBelowBase;
+                span.depth = 0;
+                span.width = glyph.width;
+                return span;
+            }
+        }
+    }
+
     // Create a span with inline SVG for the element.
     function buildSvgSpan_(): {
         span: DomSpan | SvgSpan,

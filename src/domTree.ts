@@ -158,6 +158,9 @@ const toMarkup = function(this: HtmlNodeData, tagName: string): string {
 // This type does not include all CSS properties. Additional properties should
 // be added as needed.
 export type CssStyle = Partial<{
+    fontFamily: string;
+    fontSize: string;
+    textAlign: string;
     backgroundColor: string;
     borderBottomWidth: string;
     borderColor: string;
@@ -427,7 +430,7 @@ export class SymbolNode implements HtmlDomNode {
         const node = document.createTextNode(this.text);
         let span = null;
 
-        if (this.italic > 0) {
+        if (this.italic > 0 || (this.italic < 0 && this.hasClass("katex-ot"))) {
             span = document.createElement("span");
             span.style.marginRight = makeEm(this.italic);
         }
@@ -469,7 +472,7 @@ export class SymbolNode implements HtmlDomNode {
 
         let styles = "";
 
-        if (this.italic > 0) {
+        if (this.italic > 0 || (this.italic < 0 && this.hasClass("katex-ot"))) {
             styles += `margin-right:${makeEm(this.italic)};`;
         }
         styles += cssStyleToString(this.style);

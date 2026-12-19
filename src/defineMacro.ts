@@ -1,5 +1,6 @@
 
 import {Token} from "./Token";
+import type Settings from "./Settings";
 import type Namespace from "./Namespace";
 import type {Mode} from "./types";
 
@@ -9,6 +10,7 @@ import type {Mode} from "./types";
  */
 export interface MacroContextInterface {
     mode: Mode;
+    settings: Settings;
 
     /**
      * Object mapping macros to their expansions.

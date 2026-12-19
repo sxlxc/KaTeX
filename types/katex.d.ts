@@ -1,3 +1,5 @@
+export type {OpenTypeMathFont} from "./mathFont";
+
 // Adapted from
 // - https://katex.org/docs/options
 // - https://katex.org/docs/api
@@ -66,6 +68,8 @@ export type StrictFunction = (
  * @see https://katex.org/docs/options
  */
 export interface KatexOptions {
+    /** Compiled OpenType MATH profile. Load its matching CSS on the page. */
+    mathFont?: import("./mathFont").OpenTypeMathFont;
     /**
      * If `true` the math will be rendered in display mode.
      * If `false` the math will be rendered in inline mode.

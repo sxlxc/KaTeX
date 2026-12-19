@@ -69,7 +69,8 @@ defineFunction({
             lowerGroup.classes.push(arrowPrefix + "-arrow-pad");
         }
 
-        const arrowBody = stretchySvg(group, options);
+        const arrowBody = stretchySvg(group, options, upperGroup, lowerGroup);
+        const math = options.mathFont?.constants;
 
         // Re shift: Note that stretchySvg returned arrowBody.depth = 0.
         // The point we want on the math axis is at 0.5 * arrowBody.height.
@@ -78,16 +79,21 @@ defineFunction({
         // 2 mu kern. Ref: amsmath.dtx: #7\if0#2\else\mkern#2mu\fi
         let upperShift = -options.fontMetrics().axisHeight
             - 0.5 * arrowBody.height - 0.111; // 0.111 em = 2 mu
-        if (upperGroup.depth > 0.25 || group.label === "\\xleftequilibrium") {
+        if (math) {
+            upperShift = -math.AxisHeight - Math.max(math.StretchStackTopShiftUp,
+                upperGroup.depth + 0.5 * arrowBody.height + math.StretchStackGapAboveMin);
+        } else if (upperGroup.depth > 0.25 || group.label === "\\xleftequilibrium") {
             upperShift -= upperGroup.depth;  // shift up if depth encroaches
         }
 
         // Generate the vlist
         let vlist;
         if (lowerGroup) {
-            const lowerShift = -options.fontMetrics().axisHeight
-                + lowerGroup.height + 0.5 * arrowBody.height
-                + 0.111;
+            const lowerShift = math
+                ? -math.AxisHeight + Math.max(math.StretchStackBottomShiftDown,
+                    lowerGroup.height + 0.5 * arrowBody.height + math.StretchStackGapBelowMin)
+                : -options.fontMetrics().axisHeight
+                    + lowerGroup.height + 0.5 * arrowBody.height + 0.111;
             vlist = makeVList({
                 positionType: "individualShift",
                 children: [

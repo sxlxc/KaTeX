@@ -31,8 +31,9 @@ defineFunction({
         // Treat under accents much like underlines.
         const innerGroup = html.buildGroup(group.base, options);
 
-        const accentBody = stretchySvg(group, options);
-        const kern = group.label === "\\utilde" ? 0.12 : 0;
+        const accentBody = stretchySvg(group, options, innerGroup);
+        const kern = group.label === "\\utilde" &&
+            !accentBody.hasClass("math-stretch") ? 0.12 : 0;
 
         // Generate the vlist, with the appropriate kerns
         const vlist = makeVList({

@@ -32,6 +32,7 @@ export const makeText = function(
 ): TextNode {
     if (symbols[mode][text] && symbols[mode][text].replace &&
         text.charCodeAt(0) !== 0xD835 &&
+        !(options?.mathFont && /^[\u2100-\u214f]/.test(text)) &&
         !(Object.prototype.hasOwnProperty.call(ligatures, text) &&
           (options?.fontFamily?.slice(4, 6) === "tt" ||
            options?.font?.slice(4, 6) === "tt"))) {
@@ -129,7 +130,7 @@ export const getVariant = (
     }
 
     const fontName = fontMap[font].fontName;
-    if (getCharacterMetrics(text, fontName, mode)) {
+    if (options.mathFont?.glyphs[text] || getCharacterMetrics(text, fontName, mode)) {
         return fontMap[font].variant;
     }
 
@@ -315,6 +316,9 @@ export default function buildMathML(
 
     const math = new MathNode("math", [semantics]);
     math.setAttribute("xmlns", "http://www.w3.org/1998/Math/MathML");
+    if (forMathmlOnly && options.mathFont) {
+        math.setAttribute("style", `font-family:'${options.mathFont.family}'`);
+    }
     if (isDisplayMode) {
         math.setAttribute("display", "block");
     }

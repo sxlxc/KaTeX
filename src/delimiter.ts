@@ -26,6 +26,7 @@ import Style from "./Style";
 import {PathNode, SvgNode, SymbolNode} from "./domTree";
 import {sqrtPath, innerPath, tallDelim} from "./svgGeometry";
 import {makeSpan, makeSymbol, makeSvgSpan, makeVList} from "./buildCommon";
+import {stretchGlyph} from "./mathStretch";
 import {getCharacterMetrics} from "./fontMetrics";
 import symbols from "./symbols";
 import {makeEm} from "./units";
@@ -72,7 +73,7 @@ const styleWrap = function(
 
     const span = makeSpan(
         classes.concat(newOptions.sizingClasses(options)),
-        [delim], options);
+        [delim], options, newOptions.sizingStyle(options));
 
     const delimSizeMultiplier =
         newOptions.sizeMultiplier / options.sizeMultiplier;
@@ -603,6 +604,45 @@ const stackNeverDelimiters = new Set([
 // Used to create stacked delimiters of appropriate sizes in makeSizedDelim.
 export const sizeToMaxHeight = [0, 1.2, 1.8, 2.4, 3.0];
 
+// MATH vertical constructions are in the current font size. In contrast
+// to the Size1 ... Size4 fonts they can be used directly in a script.
+function mathDelimiter(
+    delim: string,
+    target: number,
+    options: Options,
+    classes: string[],
+): DomSpan | null {
+    const font = options.mathFont;
+    if (!font) {
+        return null;
+    }
+    // Unicode has distinct characters for fences and binary relations.
+    let char = symbols.math[delim]?.replace || delim;
+    if (verts.has(delim) && font.vertical["|"]) {
+        char = "|";
+    } else if (doubleVerts.has(delim) && font.vertical["‖"]) {
+        char = "‖";
+    }
+
+    const glyph = stretchGlyph(char, target, "vertical", options);
+    if (!glyph || (!font.vertical[char] && glyph.height + glyph.depth < target)) {
+        // Fallback to KaTeX for missing constructions.
+        return null;
+    }
+    const span = makeSpan(classes, [glyph], options);
+    // Even fixed-size MATH variants may be drawn far off axis (e.g. a
+    // slash extending mostly above the baseline). Align their ink in the
+    // current style, just like a constructed delimiter.
+    const shift = (glyph.height - glyph.depth) / 2 - font.constants.AxisHeight;
+    if (makeEm(shift) !== "0em") {
+        span.style.position = "relative";
+        span.style.top = makeEm(shift);
+    }
+    span.height = glyph.height - shift;
+    span.depth = glyph.depth + shift;
+    return span;
+}
+
 /**
  * Used to create a delimiter of a specific size, where `size` is 1, 2, 3, or 4.
  */
@@ -620,7 +660,12 @@ export const makeSizedDelim = function(
         delim = "\\rangle";
     }
 
-    // Sized delimiters are never centered.
+    const custom = mathDelimiter(delim, sizeToMaxHeight[size], options, classes);
+    if (custom) {
+        return custom;
+    }
+
+    // The TeX size fonts already center their fixed-size delimiters.
     if (stackLargeDelimiters.has(delim) || stackNeverDelimiters.has(delim)) {
         return makeLargeDelim(delim, size, false, options, mode, classes);
     } else if (stackAlwaysDelimiters.has(delim)) {
@@ -761,6 +806,12 @@ export const makeCustomSizedDelim = function(
         delim = "\\langle";
     } else if (delim === ">" || delim === "\\gt" || delim === "\u27e9") {
         delim = "\\rangle";
+    }
+
+    const custom = mathDelimiter(
+        delim, height / options.sizeMultiplier, options, classes);
+    if (custom) {
+        return custom;
     }
 
     // Decide what sequence to use

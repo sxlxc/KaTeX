@@ -4,6 +4,7 @@ import MacroExpander, {implicitCommands} from "./MacroExpander";
 import symbols, {extraLatin} from "./symbols";
 import type {Group} from "./atoms";
 import {isAtom} from "./atoms";
+import {isMathLetter} from "./mathFont";
 import {validUnit} from "./units";
 import {supportedCodepoint} from "./unicodeScripts";
 import ParseError from "./ParseError";
@@ -1004,6 +1005,12 @@ export default class Parser {
                 };
             }
             symbol = s;
+        } else if (this.settings.mathFont && this.mode === "math" &&
+            (isMathLetter(text) || (this.settings.mathFont.glyphs[text] &&
+                /^[\u2100-\u214f]/.test(text)))) {
+            // Additional mathematical alphabets supported by this font.
+            symbol = {type: "mathord", mode: this.mode,
+                loc: SourceLocation.range(nucleus), text};
         } else if (text.charCodeAt(0) >= 0x80) { // no symbol for e.g. ^
             if (this.settings.strict) {
                 if (!supportedCodepoint(text.charCodeAt(0))) {

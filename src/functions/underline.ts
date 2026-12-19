@@ -25,7 +25,8 @@ defineFunction({
         const innerGroup = html.buildGroup(group.body, options);
 
         // Create the line to go below the body
-        const line = makeLineSpan("underline-line", options);
+        const math = options.mathFont?.constants;
+        const line = makeLineSpan("underline-line", options, math?.UnderbarRuleThickness);
 
         // Generate the vlist, with the appropriate kerns
         const defaultRuleThickness = options.fontMetrics().defaultRuleThickness;
@@ -33,9 +34,9 @@ defineFunction({
             positionType: "top",
             positionData: innerGroup.height,
             children: [
-                {type: "kern", size: defaultRuleThickness},
+                {type: "kern", size: math?.UnderbarExtraDescender ?? defaultRuleThickness},
                 {type: "elem", elem: line},
-                {type: "kern", size: 3 * defaultRuleThickness},
+                {type: "kern", size: math?.UnderbarVerticalGap ?? 3 * defaultRuleThickness},
                 {type: "elem", elem: innerGroup},
             ],
         }, options);

@@ -33,6 +33,11 @@ export function sizingGroup(
             inner[i].classes[pos + 1] = "reset-size" + baseOptions.size;
         }
 
+        if (options.mathFont && multiplier !== 1) {
+            // Nested size declarations share the same DOM element.
+            const style = inner[i].style;
+            style.fontSize = makeEm(multiplier * parseFloat(style.fontSize || "1"));
+        }
         inner[i].height *= multiplier;
         inner[i].depth *= multiplier;
     }

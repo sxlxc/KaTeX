@@ -4,6 +4,7 @@
  * default settings.
  */
 
+import {checkMathFont, type OpenTypeMathFont} from "./mathFont";
 import {protocolFromUrl} from "./utils";
 
 import type {Strict} from "./strict";
@@ -189,6 +190,13 @@ type Schema = {
 // TODO: check all properties on Settings exist
 // TODO: check the type of a property on Settings matches
 export const SETTINGS_SCHEMA: Schema = {
+    mathFont: {
+        type: ["boolean", "object"],
+        default: false,
+        cli: false,
+        description: "OpenType MATH profile from tools/mathfont.py",
+        processor: font => font === false ? false : checkMathFont(font),
+    },
     displayMode: {
         type: "boolean",
         description: "Render math in display mode, which puts the math in " +
@@ -356,6 +364,7 @@ function applySetting<K extends keyof SettingsOptions>(
  *                 and is placed in a block with vertical margin.
  */
 export default class Settings {
+    mathFont!: OpenTypeMathFont | false;
     displayMode!: boolean;
     output!: "html" | "mathml" | "htmlAndMathml";
     leqno!: boolean;

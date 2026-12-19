@@ -1,5 +1,6 @@
 import defineFunction from "../defineFunction";
-import {makeSpan, makeVList, wrapFragment} from "../buildCommon";
+import {makeLineSpan, makeSpan, makeVList, wrapFragment} from "../buildCommon";
+import {stretchGlyph} from "../mathStretch";
 import {MathNode} from "../mathMLTree";
 import {makeSqrtImage} from "../delimiter";
 import Style from "../Style";
@@ -7,6 +8,66 @@ import {makeEm} from "../units";
 
 import * as html from "../buildHTML";
 import * as mml from "../buildMathML";
+
+import type Options from "../Options";
+import type {HtmlDomNode} from "../domTree";
+import type {ParseNode} from "../types/nodes";
+
+function mathRadical(
+    inner: HtmlDomNode,
+    index: ParseNode<"sqrt">["index"],
+    options: Options,
+) {
+    const math = options.mathFont?.constants;
+    if (!math) {
+        return null;
+    }
+    const rule = makeLineSpan("katex-hline", options, math.RadicalRuleThickness);
+    let gap = options.style.size === Style.DISPLAY.size ?
+        math.RadicalDisplayStyleVerticalGap : math.RadicalVerticalGap;
+    const target = inner.height + inner.depth + gap + rule.height;
+    const surd = stretchGlyph("√", target, "vertical", options, true);
+    if (!surd) {
+        // A partial MATH font may have only a fixed-size radical.
+        return null;
+    }
+
+    // Distribute excess ink above and below the radicand. The top edge
+    // of the radical joins the top edge of the independently drawn rule.
+    const extent = surd.height + surd.depth;
+    gap += Math.max(0, extent - target) / 2;
+    const top = inner.height + gap + rule.height;
+    const sign = makeSpan(["math-radical"], [surd], options, {
+        position: "relative",
+        top: makeEm(surd.height - top),
+    });
+    sign.height = top;
+    sign.depth = extent - top;
+    const body = makeVList({
+        positionType: "firstBaseline",
+        children: [
+            {type: "elem", elem: inner},
+            {type: "kern", size: gap},
+            {type: "elem", elem: rule},
+            {type: "kern", size: math.RadicalExtraAscender},
+        ],
+    }, options);
+    const parts = [sign, body];
+    if (index) {
+        const degree = html.buildGroup(index,
+            options.havingStyle(Style.SCRIPTSCRIPT), options);
+        const raise = extent * math.RadicalDegreeBottomRaisePercent - sign.depth;
+        const degreeBox = makeVList({
+            positionType: "shift",
+            positionData: -raise - degree.depth,
+            children: [{type: "elem", elem: degree}],
+        }, options);
+        degreeBox.style.marginLeft = makeEm(math.RadicalKernBeforeDegree);
+        degreeBox.style.marginRight = makeEm(math.RadicalKernAfterDegree);
+        parts.unshift(degreeBox);
+    }
+    return makeSpan(["mord", "sqrt"], parts, options);
+}
 
 defineFunction({
     type: "sqrt",
@@ -39,6 +100,10 @@ defineFunction({
         // Some groups can return document fragments.  Handle those by wrapping
         // them in a span.
         inner = wrapFragment(inner, options);
+        const custom = mathRadical(inner, group.index, options);
+        if (custom) {
+            return custom;
+        }
 
         // Calculate the minimum size for the \surd delimiter
         const metrics = options.fontMetrics();
