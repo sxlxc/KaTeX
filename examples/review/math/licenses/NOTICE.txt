@@ -1,0 +1,71 @@
+Math font comparison
+====================
+
+The selectors identify the source fonts. This directory contains modified
+web versions and their companion JSON layout data. The font licenses below
+apply separately from the KaTeX code license.
+
+For each font, tools/mathfont.py adds private character mappings for glyphs
+that the browser must address directly, including variants, assembly parts
+and combining marks. It extracts metrics and layout data into the matching
+JSON file. tools/webfonts.py changes the internal names, adds a modification
+notice and packages the font as WOFF2. The outlines and OpenType MATH data
+are preserved. The upstream authors do not maintain these web versions.
+
+SIL Open Font License 1.1
+-------------------------
+
+The following five pairs are distributed under the SIL Open Font License,
+version 1.1. The complete terms are in OFL-1.1.txt.
+
+KaTeX Web 01   fira.woff2 and fira.json
+Derived from Fira Math 0.500 (FiraMath-Regular.otf).
+Copyright © 2018–2022 by Xiangdong Zeng. All rights reserved.
+Copyright (C) 2018--2023 by Xiangdong Zeng <xdzeng96@gmail.com>
+https://github.com/firamath/firamath
+
+KaTeX Web 02   lete.woff2 and lete.json
+Derived from Lete Sans Math 0.61 (LeteSansMath.otf).
+Lete Sans Math (c) 2024-2026 Chenjing Bu, Daniel Flipo.
+Copyright (c) 2010-2019, Łukasz Dziedzic (dziedzic@typoland.com),
+with Reserved Font Name Lato.
+Copyright (c) 2018-2021, Xiangdong Zeng <xdzeng96@gmail.com>.
+Copyright (c) 2020-2024, Chenjing Bu <buchenjing@gmail.com>.
+Copyright (c) 2024, Daniel Flipo <daniel.flipo@free.fr>
+https://github.com/abccsss/LeteSansMath
+
+KaTeX Web 03   stix.woff2 and stix.json
+Derived from STIX Two Math 2.12 b168 (STIXTwoMath-Regular.otf).
+Copyright 2001-2021 The STIX Fonts Project Authors
+(https://github.com/stipub/stixfonts), with Reserved Font Name "TM Math".
+STIX Fonts and STIX Two are trademarks of The Institute of Electrical
+and Electronics Engineers, Inc.
+https://github.com/stipub/stixfonts
+
+KaTeX Web 05   libertinus.woff2 and libertinus.json
+Derived from Libertinus Math 7.051 (LibertinusMath-Regular.otf).
+Copyright © 2012-2024 The Libertinus Project Authors,
+with Reserved Font Name "Linux Libertine", "Biolinum", "STIX Fonts".
+https://github.com/alerque/libertinus
+
+KaTeX Web 06   garamond.woff2 and garamond.json
+Derived from Garamond-Math 2022-01-03 (Garamond-Math.otf).
+Copyleft (C) 2018-2022 Yuansheng Zhao and Xiangdong Zeng
+https://github.com/YuanshengZhao/Garamond-Math
+
+GUST Font License
+-----------------
+
+KaTeX Web 04   latinmodern.woff2 and latinmodern.json
+Derived from Latin Modern Math 1.959 (latinmodern-math.otf).
+Copyright 2012--2014 for Latin Modern Math OTF by B. Jackowski,
+P. Strzelczyk and P. Pianowski (on behalf of TeX users groups).
+
+These two files constitute the modified work. It is distributed under
+the GUST Font License and may be distributed or modified under the
+LaTeX Project Public License, version 1.3c or later. The terms are in
+GUST-FONT-LICENSE.txt and LPPL-1.3c.txt.
+
+The complete, unmodified original package, including its documentation
+and manifest, is available at https://mirrors.ctan.org/fonts/lm-math.zip
+and described at https://ctan.org/pkg/lm-math.

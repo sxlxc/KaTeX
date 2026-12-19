@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaTeX · OpenType MATH specimen</title>
+<link rel="stylesheet" href="../dist/katex.min.css">
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#192621; background:#f6f5ef; font:16px/1.5 system-ui,sans-serif }
+main { max-width:1140px; margin:auto; padding:36px 5vw 60px }
+header, .bar, .label { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; justify-content:space-between }
+h1 { margin:0; font:normal clamp(32px,5vw,54px)/1.2 Georgia,serif; letter-spacing:-.04em }
+header { padding-bottom:24px }
+label, summary, .label small, header span { color:#41655b; font:13px/1.5 ui-monospace,monospace }
+header span { letter-spacing:.08em; text-transform:uppercase }
+.bar { align-items:center; margin:6px 0 12px }
+button { background:none; cursor:pointer; color:#234d42; border:1px solid #acc2b7; padding:5px 11px; border-radius:16px; font:inherit; font-size:14px }
+button:hover,button[aria-pressed=true] { background:#234d42; color:white }
+nav { display:flex; gap:5px; flex-wrap:wrap }
+textarea { border:1px solid #b6c6ba; border-radius:6px; width:100%; resize:vertical; padding:14px; color:#213f36; background:#fffefa; font:14px/1.55 ui-monospace,monospace }
+textarea:focus { outline:2px solid #397863 }
+section { border-top:1px solid #b6c6ba; margin-top:18px; padding-top:12px }
+strong { font-weight:600 }
+#inspect { accent-color:#234d42 }
+.inspect [data-fallback="KaTeX"], .inspect [data-fallback="SVG"] { background:#ffe3a9; color:#763100 }
+.inspect [data-fallback="System"] { background:#f3d4ea; color:#7b174e }
+.warning { color:#a22712; font-weight:bold }
+.output { overflow:auto; padding:16px 0; font-size:clamp(17px,2vw,23px) }
+.output .katex-display { width:max-content; margin:.48em auto; min-width:100% }
+.katex-error { white-space:pre-wrap; font-size:14px }
+</style>
+<main>
+<header><h1>One formula, different fonts</h1><span>KaTeX / OpenType MATH</span></header>
+<div class="bar"><label for="tex">LaTeX source</label><nav aria-label="Examples"></nav></div>
+<textarea id="tex" spellcheck="false" rows="2"></textarea>
+<label><input type="checkbox" id="inspect"> Highlight fallbacks · gold for KaTeX or SVG · pink for system fonts</label>
+<div id="list"></div>
+</main>
+<script src="../dist/katex.min.js"></script>
+<script src="profiles.js"></script>
+<script>
+const examples = {
+    "Analysis": String.raw`\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}
+    \qquad \sum_{n=1}^\infty \frac{1}{n^2} = \frac{\pi^2}{6}`,
+    "Alphabets": String.raw`A a h \quad \mathbf{Ax} \quad \mathbb{R}^n \quad \mathbb{x1} \quad \mathcal{B} \quad \mathfrak{g}
+    \quad \alpha \varepsilon \phi \varphi \Omega \quad x \notin S \setminus T \ne \varnothing`,
+    "Scripts": String.raw`\hat x_i^2 + \bar y_j^{k_0} + \vec v \cdot \vec w \qquad
+    \overline{a+b} \quad \widehat{ABC} \quad A \xrightarrow{f\circ g} B`,
+    "Stretch": String.raw`\left\{ \begin{matrix} a & b \\ c & d \\ e & f \\ g & h \end{matrix} \right\}
+    \qquad \sqrt[3]{\frac{1+x^2}{1-y^2}} \qquad \binom{n}{k}`,
+    "Optimization": String.raw`\begin{aligned}
+\min \quad &\sum_x \delta_x \\
+\text{s.t.}\quad &(1-\delta_x-\delta_y)d^2(x,y) \leq \|v_x-v_y\|^2 \\
+&\hspace{5em}\leq (c^2+(\delta_x+\delta_y)f(k))d^2(x,y) &&\forall x,y\in X \\
+&\delta_x\in [0,1],\quad v_x\in\mathbb R^p &&\forall x\in X
+\end{aligned}`
+};
+const input = document.querySelector("#tex");
+const list = document.querySelector("#list");
+document.querySelector("#inspect").onchange = event =>
+    list.classList.toggle("inspect", event.target.checked);
+
+// Mark only visible HTML glyphs and drawings, leaving the MathML tree intact.
+function markFallbacks(output) {
+    for (const el of output.querySelectorAll(".katex-html span, .katex-html svg")) {
+        if (el.matches(".katex-ot, .vlist-s")) continue;
+        if (el.matches("svg")) {
+            el.dataset.fallback = "SVG";
+        } else if (!el.childElementCount && el.textContent.trim().replaceAll("\u200b", "")) {
+            el.dataset.fallback = el.matches(".katex-math-fallback") ? "System" : "KaTeX";
+        }
+    }
+}
+
+const rows = [...profiles, undefined].map(mathFont => {
+    const row = document.createElement("section");
+    row.innerHTML = '<div class="label"><strong></strong><small></small></div><div class="output"></div>';
+    row.querySelector("strong").textContent = mathFont?.family ?? "KaTeX default";
+    const c = mathFont?.constants;
+    row.querySelector("small").textContent = c
+        ? `Axis ${c.AxisHeight} em · Rule ${c.FractionRuleThickness} em · Scripts ${Math.round(100*c.ScriptPercentScaleDown)}% / ${Math.round(100*c.ScriptScriptPercentScaleDown)}%`
+        : "Computer Modern";
+    list.append(row);
+    if (mathFont && document.fonts) {
+        const warn = () => {
+            const note = row.querySelector("small");
+            note.className = "warning";
+            note.textContent = "Font failed to load. This comparison is unreliable.";
+        };
+        document.fonts.load('24px "' + mathFont.family + '"').then(faces => {
+            if (!faces.length) warn();
+        }, warn);
+    }
+    return {mathFont, output: row.querySelector(".output")};
+});
+function draw() {
+    for (const button of document.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", examples[button.textContent] === input.value);
+    }
+    for (const {mathFont, output} of rows) {
+        katex.render(input.value, output, {mathFont, displayMode:true,
+            throwOnError:false, maxSize:20});
+        if (mathFont) markFallbacks(output);
+    }
+}
+for (const [name, source] of Object.entries(examples)) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => {
+        input.value = source;
+        input.rows = source.split("\n").length;
+        draw();
+    };
+    document.querySelector("nav").append(button);
+}
+input.oninput = draw;
+document.querySelector("button").click();
+</script>
+</html>

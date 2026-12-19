@@ -1,0 +1,211 @@
+:root {
+    --ink: #191a1c;
+    --muted: #65676b;
+    --line: #dedfe1;
+    --accent: #214eb5;
+    --edge: clamp(20px, 4vw, 76px);
+    --inset: clamp(18px, 2.5vw, 56px);
+    --gold: #ffdf95;
+    --pink: #f8c2dd;
+    color: var(--ink);
+    background: #fff;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    accent-color: var(--accent);
+    -webkit-text-size-adjust: 100%;
+}
+body, h2, p { margin: 0 }
+body, main { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) }
+body { height: 100vh; height: 100dvh; overflow: hidden }
+[hidden] { display: none !important }
+.width { max-width: 1550px; margin: auto; padding-inline: var(--edge) }
+.single .width { max-width: 930px }
+button, select, textarea, input {
+    box-sizing: border-box;
+    color: inherit;
+    font: inherit;
+    margin: 0;
+    border-radius: 0;
+}
+button, select {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+    min-height: 32px;
+}
+button { color: var(--muted) }
+button:hover, select:hover, button[aria-expanded="true"] { color: var(--accent) }
+button:hover { text-decoration: underline; text-underline-offset: 4px }
+select { min-width: 0; text-overflow: ellipsis; color: var(--ink) }
+button:disabled { color: #a0a7b4; cursor: default }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.topbar { border-bottom: 1px solid var(--line); position: relative; z-index: 2 }
+.topbar .width, .jump, .size-control, .mode, .panel-heading, .specimen-head, .editor > div {
+    display: flex;
+    align-items: center;
+}
+.topbar .width { min-height: 48px; gap: 26px }
+.jump { min-width: 0; gap: 12px; margin-right: auto; color: var(--muted); font-size: 14px }
+.jump select { font-weight: 550; max-width: 100% }
+.size-control, .mode { flex-shrink: 0 }
+.size-control button { width: 28px; font-size: 20px }
+.size-control output { text-align: center; width: 44px; white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums }
+.mode { gap: 18px }
+.mode button { height: 48px; border-bottom: 2px solid transparent; padding-top: 2px }
+.mode button[aria-pressed="true"] { border-bottom-color: currentColor; color: var(--ink); font-weight: 600 }
+.settings { position: relative }
+#typography {
+    box-sizing: border-box;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: min(360px, 96vw);
+    max-height: calc(100dvh - 60px);
+    overflow: auto;
+    background: white;
+    padding: 14px 20px 18px;
+    border: 1px solid #b8bbc0;
+}
+.panel-heading, .editor > div { justify-content: space-between }
+h2 { font-size: 16px; line-height: 1.35; font-weight: 600 }
+#reset, .restore { color: var(--accent); flex-shrink: 0 }
+#typography label { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font-size: 14px }
+#typography output { margin-left: auto; font-variant-numeric: tabular-nums }
+.hint, .legend, #metrics { font-size: 12px; color: var(--muted); margin-top: 12px }
+#metrics p { margin-top: 5px }
+input[type="range"] { display: block; width: 100%; cursor: pointer }
+.check { border-top: 1px solid var(--line); padding-top: 14px; cursor: pointer }
+.check input { width: 16px; height: 16px }
+.legend { display: flex; gap: 14px; margin: 0 0 0 24px }
+.legend span { background: var(--gold); color: var(--ink); padding: 1px 4px }
+.legend span + span { background: var(--pink) }
+#matches { display: grid; margin-top: 12px; font-size: 13px; color: var(--muted) }
+#matches button { display: flex; align-items: center; justify-content: space-between; color: var(--accent); text-align: left }
+#matches button span { color: var(--muted); white-space: nowrap; font-size: 12px }
+
+.font-bar { border-bottom: 1px solid #bfc1c5 }
+#columns, .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.face, .paper { padding-right: var(--inset) }
+.face + .face, .paper + .paper { padding: 0 0 0 var(--inset); border-left: 1px solid var(--line) }
+#columns { padding-block: 13px }
+.face { display: grid; grid-template-columns: 1.15fr 1fr 1fr; column-gap: clamp(12px, 1.8vw, 36px) }
+.face label { min-width: 0; color: var(--muted); font-size: 13px }
+.face select { display: block; width: 100%; font-size: 16px }
+.face [name="font"] { font-weight: 600 }
+.warning { grid-column: 1 / -1; color: #a02a14; font-size: 13px }
+.warning:empty { display: none }
+#scroll { overflow: auto; overflow-anchor: none; outline-offset: -2px }
+#proofs { padding-bottom: 12vh }
+article { padding: 16px 0 32px }
+article + article { border-top: 1px solid var(--line) }
+.specimen-head { gap: 14px; margin-bottom: 12px }
+.number, .language { color: var(--muted); font-size: 13px; white-space: nowrap }
+.number { font-variant-numeric: tabular-nums }
+.edit { margin-left: auto; flex-shrink: 0 }
+.editor { margin-bottom: 16px }
+.editor > div { gap: 10px; font-size: 13px; color: var(--muted) }
+textarea {
+    display: block;
+    width: 100%;
+    resize: vertical;
+    min-height: 90px;
+    background: #fafafa;
+    border: 1px solid var(--line);
+    padding: 12px;
+    font: 14px/1.55 ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Align corresponding paragraphs and displays even when the text wraps differently. */
+.pair { font-size: var(--size); line-height: var(--leading); row-gap: .65em }
+.paper {
+    --latin: var(--english-a);
+    --cjk: var(--cjk-a);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: 1 / span var(--blocks);
+    row-gap: inherit;
+    overflow-wrap: anywhere;
+    font-family: var(--latin);
+}
+.paper + .paper { --latin: var(--english-b); --cjk: var(--cjk-b) }
+.paper:lang(zh), .paper:lang(ja), .paper:lang(ko) { font-family: var(--cjk) }
+/* Inline fractions can extend a few pixels past the paragraph's line box.
+   Keep that ink visible and let the page handle vertical scrolling. */
+.paper p { min-width: 0; overflow: visible; padding: .1em 0 }
+.paper .display {
+    align-self: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: .3em 0;
+    background:
+        linear-gradient(to right, white 50%, transparent) left center / 28px 100% local,
+        linear-gradient(to left, white 50%, transparent) right center / 28px 100% local,
+        linear-gradient(to right, #3332, transparent) left center / 13px 100% scroll,
+        linear-gradient(to left, #3332, transparent) right center / 13px 100% scroll;
+    background-repeat: no-repeat;
+}
+.paper .katex-display { width: max-content; min-width: 100%; margin: 0 auto }
+.paper .katex { font-size: var(--math-size); overflow-wrap: normal }
+.paper .katex-error { font: 14px/1.4 ui-monospace, monospace; white-space: pre-wrap }
+.inspect [data-fallback="KaTeX"], .inspect [data-fallback="SVG"] { background: var(--gold); color: #743401 }
+.inspect [data-fallback="System"] { background: var(--pink); color: #71154c }
+.single .face + .face, .single .paper + .paper, .single #metrics p + p { display: none }
+.single .pair, .single #columns { grid-template-columns: minmax(0, 1fr) }
+.single .paper, .single .face { padding-right: 0 }
+@media (max-width: 1100px) {
+    :root { --edge: 24px; --inset: 20px }
+    .face select { font-size: 14px }
+    .face { column-gap: 12px }
+}
+@media (max-width: 960px) {
+    #columns { padding-block: 7px }
+    .face { grid-template-columns: minmax(0, 1fr) }
+    .face label { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center }
+    .face select { min-height: 29px; font-size: 15px }
+    .topbar .width { gap: 16px }
+}
+@media (max-width: 740px) {
+    :root { --edge: 16px; --inset: 12px }
+    .topbar .width { gap: 12px; min-height: 44px }
+    .jump span, .language { display: none }
+    .settings { position: static }
+    #typography { right: 2vw; top: 100% }
+    .mode { gap: 12px }
+    .mode button { height: 44px }
+    .specimen-head { gap: 10px }
+    article { padding-block: 12px 20px }
+    textarea { font-size: 16px }
+    .pair { display: block }
+    .paper { grid-template-rows: auto; grid-row: auto; row-gap: .55em; padding: 0 }
+    .paper + .paper { padding: .9em 0 0; margin-top: .9em; border-left: 0; border-top: 1px dashed var(--line) }
+    body:not(.single) .paper::before {
+        content: attr(aria-label);
+        color: var(--muted);
+        font: 550 13px/1.3 system-ui, sans-serif;
+    }
+}
+@media (max-width: 580px) {
+    :root { --edge: 12px; --inset: 8px }
+    .mode button[aria-pressed="true"] { display: none }
+    .face label { grid-template-columns: 51px minmax(0, 1fr); font-size: 12px }
+    .face label:first-child { grid-template-columns: minmax(0, 1fr) }
+    .face label:first-child span { display: none }
+    .face select { font-size: 14px }
+    .topbar .width { gap: 10px }
+    .size-control button { width: 22px }
+    .size-control output { width: 39px; font-size: 13px }
+    .editor > div { align-items: baseline }
+}
+
+.hint a { color: inherit }
+.katex .katex-html .katex-ot,
+.katex .katex-html .katex-math-fallback {
+    font-style: normal;
+    font-weight: normal;
+    font-kerning: none;
+    font-optical-sizing: none;
+    font-variant-ligatures: none;
+    font-synthesis: none;
+}

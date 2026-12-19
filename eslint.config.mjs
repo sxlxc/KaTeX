@@ -17,6 +17,7 @@ const compat = new FlatCompat({
 export default defineConfig([globalIgnores([
     "**/node_modules/*",
     "dist/*",
+    "build/**",
     "website/build/*",
     "website/lib/remarkable-katex.js",
     "**/*.min.js",
@@ -150,6 +151,29 @@ export default defineConfig([globalIgnores([
             "ClassExpression[superClass]",
         ],
     },
+}, {
+    files: ["examples/review/*.js", "tools/*.mjs", "test/*.test.mjs"],
+    rules: {
+        "max-len": [2, 100, {ignoreTemplateLiterals: true, ignoreUrls: true}],
+    },
+}, {
+    files: ["examples/review/*.js"],
+    languageOptions: {
+        sourceType: "script",
+    },
+}, {
+    files: ["examples/review/app.js"],
+    languageOptions: {
+        globals: {
+            katex: "readonly",
+            profiles: "readonly",
+            readingSamples: "readonly",
+            displaySamples: "readonly",
+        },
+    },
+}, {
+    files: ["tools/*.mjs"],
+    rules: {"no-console": "off"},
 }, {
     files: ["website/**/*.js"],
     extends: compat.extends("plugin:react/recommended"),

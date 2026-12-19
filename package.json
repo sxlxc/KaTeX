@@ -163,7 +163,9 @@
     "webpack-bundle-analyzer": "^5.0.0",
     "webpack-cli": "^5.0.0",
     "webpack-dev-server": "^5.0.0",
-    "webpack-remove-empty-scripts": "^1.0.4"
+    "webpack-remove-empty-scripts": "^1.0.4",
+    "jsdom": "29.1.1",
+    "katex-upstream": "npm:katex@0.19.1"
   },
   "bin": "cli.js",
   "scripts": {
@@ -192,7 +194,12 @@
     "semantic-release": "semantic-release",
     "dist": "pnpm build && pnpm dist:zip",
     "dist:zip": "rimraf katex/ katex.tar.gz katex.zip && cp -R dist katex && tar czf katex.tar.gz katex && zip -rq katex.zip katex && rimraf katex/",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:opentype": "node --test test/*.test.mjs",
+    "test:compiler": "python3 -B tools/test_mathfont.py",
+    "review": "pnpm build && node tools/site.mjs",
+    "review:offline": "node tools/review.mjs",
+    "specimen": "node tools/specimen.mjs"
   },
   "dependencies": {
     "commander": "^15.0.0"
@@ -222,5 +229,6 @@
     "moduleNameMapper": {
       "^katex$": "<rootDir>/katex.ts"
     }
-  }
+  },
+  "private": true
 }

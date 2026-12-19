@@ -45,6 +45,11 @@ jobs:
     - name: Verify built bundle
       run: pnpm test:build
 
+    - name: Build and test the font comparison site
+      run: |
+        node tools/site.mjs
+        pnpm test:opentype
+
     - uses: codecov/codecov-action@v7
       with:
         directory: ./coverage/
@@ -52,7 +57,7 @@ jobs:
 
   release:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.repository == 'KaTeX/KaTeX' && github.event_name == 'push'
     environment: release
     needs: test
     concurrency:

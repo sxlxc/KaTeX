@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KaTeX font comparison</title>
+  <link rel="icon" href="data:,">
+  <!-- STYLES -->
+</head>
+<body>
+  <header class="topbar">
+    <div class="width">
+      <label class="jump">
+        <span>Example</span>
+        <select id="index" aria-label="Jump to example">
+          <optgroup id="reading" label="Reading"></optgroup>
+          <optgroup id="display" label="Display math"></optgroup>
+        </select>
+      </label>
+      <div class="size-control" role="group" aria-label="Text size">
+        <button id="smaller" aria-label="Decrease size">−</button>
+        <output id="size">18 px</output>
+        <button id="larger" aria-label="Increase size">+</button>
+      </div>
+      <div class="settings">
+        <button id="customize" aria-controls="typography" aria-expanded="false">Settings</button>
+        <section id="typography" aria-label="Typography settings" hidden>
+          <div class="panel-heading"><h2>Typography</h2><button id="reset">Reset</button></div>
+          <label for="leading">Line height <output for="leading"></output></label>
+          <input id="leading" type="range" min="1.2" max="2.4" step=".05" value="1.75">
+          <label for="scale">Math size <output for="scale"></output></label>
+          <input id="scale" type="range" min="75" max="150" step="1" value="108">
+          <p class="hint">English and CJK fonts use what’s installed on this device.</p>
+          <div id="metrics"></div>
+          <label class="check"><input id="inspect" type="checkbox">Highlight math fallbacks</label>
+          <p class="legend"><span>KaTeX or SVG</span><span>System font</span></p>
+          <div id="matches" aria-label="Examples with math fallbacks" role="group"></div>
+          <!-- NOTICES -->
+        </section>
+      </div>
+      <div class="mode" role="group" aria-label="Review mode">
+        <button id="single" aria-pressed="false">Single</button>
+        <button id="compare" aria-pressed="true">Compare</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="font-bar" aria-label="Fonts">
+      <div class="width" id="columns"></div>
+    </section>
+    <div id="scroll" tabindex="0" aria-label="Rendered examples" role="region">
+      <div class="width" id="proofs"></div>
+    </div>
+  </main>
+
+  <template id="column">
+    <div class="face" role="group">
+      <label><span>Math</span><select name="font"></select></label>
+      <label><span>English</span>
+        <select name="english">
+          <option value="georgia">Georgia</option>
+          <option value="times">Times New Roman</option>
+          <option value="palatino">Palatino</option>
+          <option value="fira">Fira Sans</option>
+          <option value="lato">Lato</option>
+          <option value="serif">System serif</option>
+          <option value="sans">System sans</option>
+        </select>
+      </label>
+      <label><span>CJK</span>
+        <select name="cjk">
+          <option value="serif">System serif</option>
+          <option value="sans">System sans</option>
+          <option value="hanSerif">Source Han Serif</option>
+          <option value="hanSans">Source Han Sans</option>
+        </select>
+      </label>
+      <small class="warning" role="status"></small>
+    </div>
+  </template>
+  <template id="example">
+    <article>
+      <header class="specimen-head">
+        <span class="number"></span>
+        <h2></h2>
+        <span class="language"></span>
+        <button class="edit" aria-expanded="false"><span>Edit source</span></button>
+      </header>
+      <div class="editor" hidden>
+        <textarea rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div><span>Use $…$ inline or $$…$$ for display math.</span><button class="restore">Restore original</button></div>
+      </div>
+      <div class="pair">
+        <div class="paper"></div>
+        <div class="paper"></div>
+      </div>
+    </article>
+  </template>
+  <!-- SCRIPTS -->
+</body>
+</html>

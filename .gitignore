@@ -31,3 +31,8 @@ fonts.tar
 fonts.tar.gz
 temp/
 .idea/
+
+/build/
+.venv/
+__pycache__/
+.DS_Store

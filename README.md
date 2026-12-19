@@ -1,3 +1,19 @@
+# KaTeX with OpenType MATH
+
+[Compare fonts on GitHub Pages](https://sxlxc.github.io/KaTeX/) · [Using the fork](OPENTYPE.md) · [Example source](examples/review/)
+
+This fork adds a per-expression `mathFont` option to KaTeX. The example lets you
+compare six OpenType math fonts and the KaTeX default across 20 editable
+examples. You can choose English and CJK text fonts for each column.
+
+Run `pnpm install --frozen-lockfile` and `pnpm review` to build the static site
+in `build/review/`. See the [build instructions](OPENTYPE.md#build-and-edit-the-static-site)
+to preview it locally or use your own font.
+
+The package, CDN links and badges below refer to upstream KaTeX.
+
+---
+
 <h1><a href="https://katex.org/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://katex.org/img/katex-logo.svg">
