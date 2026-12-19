@@ -46,8 +46,14 @@
     // The offline sheet embeds whole profiles. The site only fetches the
     // requested pairs, sharing a request if both columns choose the same face.
     async function loadProfile(entry) {
-        const response = await fetch(entry.url);
-        if (!response.ok) {throw Error("Missing profile");}
+        // Keep the current comparison in place until the new outlines and
+        // metrics are both ready. Otherwise a slow font can show fallback
+        // glyphs laid out with the new font's dimensions.
+        const [response, faces] = await Promise.all([
+            fetch(entry.url),
+            document.fonts?.load('24px "' + entry.family + '"'),
+        ]);
+        if (!response.ok || faces?.length === 0) {throw Error("Missing font assets");}
         const profile = await response.json();
         if (profile.family !== entry.family || !profile.constants) {
             throw Error("Invalid profile");
@@ -105,7 +111,7 @@
             c.FractionRuleThickness + " em  ·  Scripts " +
             Math.round(100 * c.ScriptPercentScaleDown) + "% / " +
             Math.round(100 * c.ScriptScriptPercentScaleDown) + "%";
-        if (document.fonts) {
+        if (document.fonts && !profiles[pick.selectedIndex].url) {
             const warn = () => {
                 if (font !== selected(col) || pick.hasAttribute("aria-busy")) {return;}
                 warning.textContent = "Font failed to load. Check this comparison.";

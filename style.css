@@ -94,6 +94,7 @@ input[type="range"] { display: block; width: 100%; cursor: pointer }
 .face select { display: block; width: 100%; font-size: 16px }
 .face [name="font"] { font-weight: 600 }
 .warning { grid-column: 1 / -1; color: #a02a14; font-size: 13px }
+.face:has([aria-busy]) .warning { color: var(--muted) }
 .warning:empty { display: none }
 #scroll { overflow: auto; overflow-anchor: none; outline-offset: -2px }
 #proofs { padding-bottom: 12vh }
